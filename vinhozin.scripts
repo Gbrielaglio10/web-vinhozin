@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vinoteca — Loja de Vinhos (Front-end)</title>
+  <meta name="description" content="Site de vinhos responsivo, com filtros, lightbox, e espaços para anúncios. Pronto para deploy (frontend only)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    /* Reset + base */
+    :root{
+      --bg:#0f1724; --card:#55071e; --muted:#1a263b; --accent:#4c1909; --glass: rgba(255,255,255,0.04);
+      --max-width:1200px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial; margin:0; background:linear-gradient(180deg,var(--bg),#071024); color:#e6eef8; -webkit-font-smoothing:antialiased;}
+    a{color:inherit; text-decoration:none}
+    /* Layout */
+    .site{max-width:var(--max-width); margin:28px auto; padding:20px}
+    header{display:flex;align-items:center;gap:16px; margin-bottom:20px}
+    .logo{display:flex;align-items:center;gap:12px}
+    .logo .mark{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#2b6a4f,#b74b2b);display:flex;align-items:center;justify-content:center;font-weight:800;color:white}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+
+    /* Search & controls */
+    .controls{display:grid;grid-template-columns:1fr 320px;gap:12px;align-items:center;margin-bottom:18px}
+    .search{display:flex; gap:8px; background:var(--card); padding:10px;border-radius:10px; box-shadow:0 4px 18px rgba(2,6,23,0.6)}
+    .search input{flex:1;border:0;background:transparent;color:inherit;font-size:14px;outline:none}
+    .filters{background:var(--glass); padding:10px;border-radius:10px; display:flex;gap:8px;align-items:center;justify-content:space-between}
+    .btn{background:linear-gradient(180deg,#123;#0b1220);border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:10px;cursor:pointer}
+
+    /* Grid */
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    @media (max-width:1000px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:600px){.controls{grid-template-columns:1fr} .grid{grid-template-columns:1fr}}
+
+    /* Card */
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:8px;transition:transform .18s, box-shadow .18s}
+    .card:hover{transform:translateY(-6px); box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+    .thumb{width:100%;height:210px;border-radius:10px;background:#081223;display:flex;align-items:center;justify-content:center; overflow:hidden}
+    .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .meta{display:flex;justify-content:space-between;align-items:center}
+    .title{font-weight:700;font-size:15px}
+    .sub{font-size:12px;color:var(--muted)}
+    .price{font-weight:800;color:var(--accent)}
+    .tags{display:flex;gap:6px;flex-wrap:wrap}
+    .tag{font-size:11px;padding:6px;border-radius:999px;background:rgba(255,255,255,0.03);color:var(--muted)}
+
+    /* Modal / Lightbox */
+    .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.7);display:none;align-items:center;justify-content:center;padding:20px;z-index:120}
+    .overlay.open{display:flex}
+    .modal{max-width:900px;width:100%;background:linear-gradient(180deg,#071227,#071229);padding:18px;border-radius:12px;border:1px solid rgba(255,255,255,0.04)}
+    .modal-content{display:grid;grid-template-columns:1fr 380px;gap:18px}
+    @media (max-width:900px){.modal-content{grid-template-columns:1fr}}
+    .modal .big-img{width:100%;height:420px;border-radius:10px;overflow:hidden}
+    .big-img img{width:100%;height:100%;object-fit:cover}
+
+    /* Sidebar card */
+    .info-card{background:rgba(255,255,255,0.02);padding:12px;border-radius:10px}
+    .buy{display:flex;gap:8px;align-items:center;margin-top:12px}
+    .buy .cta{flex:1;padding:12px;border-radius:10px;background:var(--accent);color:white;font-weight:700;text-align:center}
+
+    /* Footer */
+    footer{margin-top:24px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* Tiny helpers */
+    .row{display:flex;gap:8px;align-items:center}
+    .muted{color:var(--muted)}
+
+    /* Placeholder ad card */
+    .ad-slot{display:block;width:100%;min-height:90px;border-radius:8px;border:2px dashed rgba(255,255,255,0.04);display:flex;align-items:center;justify-content:center;color:var(--muted);background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent)}
+
+    /* Fancy transitions */
+    .fade-in{animation:fadeIn .4s ease both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+  <div class="site">
+    <header>
+      <div class="logo">
+        <div class="mark">Vn</div>
+        <div>
+          <h1>Vinoteca — Curadoria de Vinhos</h1>
+          <p class="lead">Catálogo interativo — adicione imagens em <code>/assets/*.jpg</code> — Espaço para anúncios no corpo.</p>
+        </div>
+      </div>
+      <nav style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <button class="btn" id="view-toggle">Alternar visual</button>
+        <a class="btn" href="#" id="wishlist-btn">Lista de desejos (0)</a>
+      </nav>
+    </header>
+
+    <!-- CONTROLS -->
+    <div class="controls">
+      <div class="search">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="opacity:.7"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="11" r="6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <input id="query" placeholder="Buscar por nome, região, castas..." />
+        <select id="sort" style="background:transparent;border:0;color:var(--muted);outline:none">
+          <option value="relevance">Ordenar: Relevância</option>
+          <option value="price-asc">Preço: menor → maior</option>
+          <option value="price-desc">Preço: maior → menor</option>
+        </select>
+      </div>
+
+      <div class="filters">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <select id="region" class="btn" style="min-width:160px">
+            <option value="">Todas as regiões</option>
+            <option>Vale dos Vinhedos</option>
+            <option>Bordeaux</option>
+            <option>Toscana</option>
+            <option>La Mancha</option>
+          </select>
+          <select id="grape" class="btn" style="min-width:140px">
+            <option value="">Todas as uvas</option>
+            <option>Cabernet Sauvignon</option>
+            <option>Merlot</option>
+            <option>Malbec</option>
+            <option>Sangiovese</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label class="muted">Preço até</label>
+          <input id="price" type="range" min="10" max="600" value="200" />
+          <span id="price-val" style="font-weight:800">R$200</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- AD SLOT (TOP) -->
+    <div style="margin-bottom:16px">
+      <div class="ad-slot" id="ad-top"> <!-- Insira aqui seu código de anúncio (ex: PropellerAds / Google AdSense) -->
+        Espaço para anúncio — Topo
+      </div>
+    </div>
+
+    <!-- PRODUCTS GRID -->
+    <main>
+      <section id="catalog" class="grid">
+        <!-- Cards serão injetados por JS -->
+      </section>
+
+      <!-- AD SLOT (ENTRE PRODUTOS) -->
+      <div style="margin:18px 0">
+        <div class="ad-slot" id="ad-middle">Espaço para anúncio — Meio do conteúdo</div>
+      </div>
+
+    </main>
+
+    <footer>
+      <small>© <span id="year"></span> Vinoteca — Demo Front-end. Conteúdo fictício.</small>
+    </footer>
+  </div>
+
+  <!-- LIGHTBOX / PRODUCT MODAL -->
+  <div class="overlay" id="overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <strong id="modal-title">Nome do vinho</strong>
+        <button id="close-modal" class="btn">Fechar</button>
+      </div>
+      <div class="modal-content">
+        <div>
+          <div class="big-img" id="modal-img"><img src="/assets/wine1.jpg" alt="Vinho"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap" id="thumbs"></div>
+        </div>
+        <aside class="info-card">
+          <div class="muted" id="modal-region">Região</div>
+          <div style="font-size:18px;font-weight:800;margin-top:6px" id="modal-price">R$0</div>
+          <div class="muted" style="margin-top:10px">Uvas</div>
+          <div id="modal-grapes" class="tags" style="margin-top:8px"></div>
+          <p class="muted" style="margin-top:10px;line-height:1.4" id="modal-desc">Descrição</p>
+          <div class="buy">
+            <a class="cta" id="buy-now">Ver preço / WhatsApp</a>
+            <button class="btn" id="add-wishlist">❤ Favoritar</button>
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:var(--muted)">SKU: <span id="modal-sku">0000</span></div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========== Dados fictícios (coloque/imite com JSON real para mais produtos) ===========
+    const wines = [
+      {id:1,name:"Solares Reserva 2016",region:"Vale dos Vinhedos",grapes:["Merlot"],price:129,sku:"VN-001",images:["/assets/wine1.jpg","/assets/wine1-2.jpg"],desc:"Vinho encorpado com notas de ameixa e chocolate."},
+      {id:2,name:"Château Mirabel 2018",region:"Bordeaux",grapes:["Cabernet Sauvignon","Merlot"],price:340,sku:"FR-002",images:["/assets/wine2.jpg"],desc:"Blend clássico de Bordeaux, taninos arredondados."},
+      {id:3,name:"Villa Toscana Rosso 2019",region:"Toscana",grapes:["Sangiovese"],price:220,sku:"IT-003",images:["/assets/wine3.jpg"],desc:"Frutado com acidez equilibrada, ótimo para massas."},
+      {id:4,name:"Altos de La Mancha 2020",region:"La Mancha",grapes:["Tempranillo"],price:89,sku:"ES-004",images:["/assets/wine4.jpg"],desc:"Custo-benefício, jovem e vibrante."},
+      {id:5,name:"Negra Malbec 2017",region:"Vale dos Vinhedos",grapes:["Malbec"],price:179,sku:"VN-005",images:["/assets/wine5.jpg","/assets/wine5-2.jpg"],desc:"Notas de amora, ideal com carnes grelhadas."},
+      {id:6,name:"Reserva do Sommelier 2015",region:"Vale dos Vinhedos",grapes:["Cabernet Sauvignon"],price:420,sku:"VN-006",images:["/assets/wine6.jpg"],desc:"Edição limitada, madeira francesa 18 meses."}
+    ];
+
+    // ========== App state ==========
+    const state = { q:'', region:'', grape:'', maxPrice:600, sort:'relevance', wishlist:new Set() };
+
+    // ========== DOM refs ==========
+    const catalog = document.getElementById('catalog');
+    const queryInput = document.getElementById('query');
+    const regionSel = document.getElementById('region');
+    const grapeSel = document.getElementById('grape');
+    const priceRange = document.getElementById('price');
+    const priceVal = document.getElementById('price-val');
+    const sortSel = document.getElementById('sort');
+    const overlay = document.getElementById('overlay');
+    const year = document.getElementById('year');
+    const wishlistBtn = document.getElementById('wishlist-btn');
+
+    year.textContent = new Date().getFullYear();
+
+    // ========== Helpers ==========
+    function formatBRL(n){return 'R$' + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
+
+    // ========== Render functions ==========
+    function render(){
+      catalog.innerHTML='';
+      let list = wines.slice();
+      // filters
+      list = list.filter(w => (state.region? w.region===state.region : true));
+      list = list.filter(w => (state.grape? w.grapes.includes(state.grape) : true));
+      list = list.filter(w => w.price <= state.maxPrice);
+      if(state.q){ const q = state.q.toLowerCase(); list = list.filter(w=> (w.name.toLowerCase().includes(q) || w.region.toLowerCase().includes(q) || w.grapes.join(' ').toLowerCase().includes(q))); }
+      // sort
+      if(state.sort==='price-asc') list.sort((a,b)=>a.price-b.price);
+      if(state.sort==='price-desc') list.sort((a,b)=>b.price-a.price);
+
+      if(list.length===0){ catalog.innerHTML='<div style="grid-column:1/-1;padding:40px;text-align:center;color:var(--muted)">Nenhum vinho encontrado.</div>'; return }
+
+      for(const w of list){
+        const el = document.createElement('article'); el.className='card fade-in';
+        el.innerHTML = `
+          <div class="thumb" data-id="${w.id}">
+            <img loading="lazy" src="${w.images[0]}" alt="${w.name}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=600 height=400><rect width=\'100%\' height=\'100%\' fill=\'#081223\' /><text x=\'50%\' y=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23aab7d0\' font-family=\'Arial\' font-size=18>Coloque /assets/${w.images[0].split('/').pop()}</text></svg>' />
+          </div>
+          <div class="meta">
+            <div>
+              <div class="title">${w.name}</div>
+              <div class="sub">${w.region} • <span class="muted">${w.grapes.join(', ')}</span></div>
+            </div>
+            <div style="text-align:right">
+              <div class="price">${formatBRL(w.price)}</div>
+              <div class="sub">SKU ${w.sku}</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+            <div class="tags">${w.grapes.map(g=>`<span class='tag'>${g}</span>`).join('')}</div>
+            <div style="display:flex;gap:8px">
+              <button class="btn" data-action="open" data-id="${w.id}">Visualizar</button>
+              <button class="btn" data-action="fav" data-id="${w.id}">❤</button>
+            </div>
+          </div>
+        `;
+        catalog.appendChild(el);
+      }
+    }
+
+    // ========== Events ==========
+    queryInput.addEventListener('input', e=>{ state.q = e.target.value; render(); });
+    regionSel.addEventListener('change', e=>{ state.region = e.target.value; render(); });
+    grapeSel.addEventListener('change', e=>{ state.grape = e.target.value; render(); });
+    priceRange.addEventListener('input', e=>{ state.maxPrice = Number(e.target.value); priceVal.textContent = formatBRL(state.maxPrice); render(); });
+    sortSel.addEventListener('change', e=>{ state.sort = e.target.value; render(); });
+
+    catalog.addEventListener('click', e=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const action = btn.dataset.action;
+      const id = Number(btn.dataset.id);
+      if(action==='open') openModalFor(id);
+      if(action==='fav') toggleWishlist(id);
+    });
+
+    document.getElementById('view-toggle').addEventListener('click', ()=>{
+      document.body.classList.toggle('alt-view'); alert('Alternou visual — customizei para você.');
+    });
+
+    wishlistBtn.addEventListener('click', e=>{ e.preventDefault(); showWishlist(); });
+
+    // Modal actions
+    document.getElementById('close-modal').addEventListener('click', ()=>{ overlay.classList.remove('open'); overlay.setAttribute('aria-hidden','true'); });
+    overlay.addEventListener('click', e=>{ if(e.target===overlay) { overlay.classList.remove('open'); overlay.setAttribute('aria-hidden','true'); } });
+
+    function openModalFor(id){
+      const w = wines.find(x=>x.id===id); if(!w) return;
+      document.getElementById('modal-title').textContent = w.name;
+      document.getElementById('modal-region').textContent = w.region;
+      document.getElementById('modal-price').textContent = formatBRL(w.price);
+      document.getElementById('modal-desc').textContent = w.desc;
+      document.getElementById('modal-sku').textContent = w.sku;
+      const thumbs = document.getElementById('thumbs'); thumbs.innerHTML='';
+      const modalImg = document.getElementById('modal-img'); modalImg.innerHTML = `<img src="${w.images[0]}" alt="${w.name}" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=600 height=400><rect width=\'100%\' height=\'100%\' fill=\'#081223\' /><text x=\'50%\' y=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23aab7d0\' font-family=\'Arial\' font-size=18>Coloque /assets/${w.images[0].split('/').pop()}</text></svg>' />`;
+      for(const img of w.images){
+        const t = document.createElement('div'); t.style.minWidth='72px'; t.style.height='64px'; t.style.borderRadius='8px'; t.style.overflow='hidden'; t.style.cursor='pointer'; t.innerHTML = `<img src='${img}' alt='' style='width:100%;height:100%;object-fit:cover' onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=200 height=140><rect width=\'100%\' height=\'100%\' fill=\'#081223\' /><text x=\'50%\' y=\'50%\' dominant-baseline=\'middle\' text-anchor=\'middle\' fill=\'%23aab7d0\' font-family=\'Arial\' font-size=10>FAVOR COLOCAR /assets/${img.split('/').pop()}</text></svg>' />`;
+        t.addEventListener('click', ()=>{ modalImg.querySelector('img').src = img; });
+        thumbs.appendChild(t);
+      }
+      // grapes
+      const grapesEl = document.getElementById('modal-grapes'); grapesEl.innerHTML = w.grapes.map(g=>`<span class='tag'>${g}</span>`).join('');
+      overlay.classList.add('open'); overlay.setAttribute('aria-hidden','false');
+    }
+
+    // Wishlist
+    function toggleWishlist(id){ if(state.wishlist.has(id)) state.wishlist.delete(id); else state.wishlist.add(id); updateWishlistUI(); }
+    function updateWishlistUI(){ wishlistBtn.textContent = `Lista de desejos (${state.wishlist.size})`; }
+    function showWishlist(){ if(state.wishlist.size===0){ alert('Sua lista de desejos está vazia'); return } const items = Array.from(state.wishlist).map(id=>wines.find(w=>w.id===id)).map(w=>w.name+' — '+formatBRL(w.price)).join('\n'); alert('Desejos:\n\n'+items); }
+
+    // Initialize
+    priceVal.textContent = formatBRL(priceRange.value);
+    render(); updateWishlistUI();
+
+    // Accessibility: keyboard close
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape') overlay.classList.remove('open'); });
+
+    // ========== Progressive enhancement: load ad snippets if present ==========
+    // Example: site owner should paste provider code into #ad-top, #ad-middle. For AdSense, insira o script e o <ins> correspondente.
+
+    // ========== Extra: service worker friendly manifest (client-side only) ==========
+    if('serviceWorker' in navigator){
+      // Register optional SW for offline cached assets (uncomment to use)
+      // navigator.serviceWorker.register('/sw.js').catch(()=>{});
+    }
+
+    // ========== Observability: detect missing images and show console info ==========
+    window.addEventListener('error', e=>{
+      if(e.target && e.target.tagName==='IMG'){
+        console.warn('Imagem não encontrada:', e.target.src);
+      }
+    }, true);
+
+    // ========== Tips for deploy ==========
+    /*
+      - Coloque as imagens em /assets/ com os nomes indicados (wine1.jpg, wine1-2.jpg, ...)
+      - Para anúncios: abra o HTML e cole o código do provedor dentro do elemento .ad-slot correspondente.
+      - Deploy simples no Netlify / Vercel: empacote esse index.html e a pasta /assets no root do projeto.
+      - Se quiser separar arquivos, transforme esse HTML em template com partials e crie um JSON externo com os produtos.
+    */
+  </script>
+</body>
+</html>
+  
